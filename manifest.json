@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "FTU計算機 - 外用薬使用量ガイド",
+  "version": "1.0.0",
+  "description": "Finger Tip Unit（FTU）を用いた外用薬の使用量を計算するツール。成人・小児の年齢別に、塗布部位・回数・日数から必要な外用薬の量を簡単に計算できます。",
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

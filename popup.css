@@ -1,0 +1,417 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  width: 380px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, sans-serif;
+  background: #f8f9fa;
+  color: #1a1a2e;
+  font-size: 13px;
+}
+
+.container {
+  padding: 16px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #e8c4c8;
+}
+
+h1 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #c4506e;
+}
+
+.subtitle {
+  font-size: 11px;
+  color: #888;
+  margin-top: 2px;
+}
+
+.section {
+  margin-bottom: 16px;
+}
+
+h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: #444;
+  margin-bottom: 8px;
+  padding-left: 8px;
+  border-left: 3px solid #c4506e;
+}
+
+/* 年齢トグル */
+.age-toggle {
+  display: flex;
+  gap: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #ddd;
+}
+
+.toggle-btn {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #666;
+}
+
+.toggle-btn.active {
+  background: #c4506e;
+  color: #fff;
+}
+
+.toggle-btn:hover:not(.active) {
+  background: #f5e6ea;
+}
+
+.child-age-group {
+  margin-top: 8px;
+}
+
+.child-age-group select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 部位カード */
+.body-part-card {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.2s;
+}
+
+.body-part-card.selected {
+  border-color: #c4506e;
+  background: #fdf2f4;
+}
+
+.part-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.part-check {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.part-check.checked {
+  background: #c4506e;
+  border-color: #c4506e;
+}
+
+.part-check.checked::after {
+  content: '✓';
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.part-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.part-ftu {
+  font-size: 11px;
+  color: #999;
+  margin-left: 4px;
+}
+
+.part-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.both-btn {
+  padding: 4px 10px;
+  border: 1px solid #ddd;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #666;
+  white-space: nowrap;
+}
+
+.both-btn.active {
+  background: #e8c4c8;
+  border-color: #c4506e;
+  color: #c4506e;
+  font-weight: 600;
+}
+
+.both-btn:hover:not(.active) {
+  background: #f5f5f5;
+}
+
+/* 塗布回数 */
+.freq-row {
+  display: flex;
+  gap: 16px;
+}
+
+.freq-item {
+  flex: 1;
+}
+
+.freq-item label {
+  display: block;
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 6px;
+}
+
+.freq-btns {
+  display: flex;
+  gap: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #ddd;
+}
+
+.freq-btn {
+  flex: 1;
+  padding: 7px 4px;
+  border: none;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #666;
+  font-weight: 500;
+}
+
+.freq-btn.active {
+  background: #c4506e;
+  color: #fff;
+}
+
+.freq-btn:hover:not(.active) {
+  background: #f5e6ea;
+}
+
+.days-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.days-btn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  transition: all 0.15s;
+}
+
+.days-btn:hover {
+  background: #f5e6ea;
+  border-color: #c4506e;
+}
+
+.days-btn:active {
+  transform: scale(0.95);
+}
+
+.days-input input {
+  width: 48px;
+  text-align: center;
+  padding: 5px 4px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.days-input input:focus {
+  outline: none;
+  border-color: #c4506e;
+}
+
+.days-label {
+  font-size: 12px;
+  color: #666;
+}
+
+/* 計算ボタン */
+.calc-btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, #c4506e, #a83e5a);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 4px;
+}
+
+.calc-btn:hover {
+  background: linear-gradient(135deg, #d4607e, #b84e6a);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(196, 80, 110, 0.3);
+}
+
+.calc-btn:active {
+  transform: translateY(0);
+}
+
+/* 結果 */
+.result {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 2px solid #e8c4c8;
+}
+
+.result h2 {
+  margin-bottom: 12px;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.result-card {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 10px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.result-card.highlight {
+  background: linear-gradient(135deg, #fdf2f4, #f8e4e8);
+  border-color: #c4506e;
+}
+
+.result-label {
+  font-size: 10px;
+  color: #888;
+  font-weight: 500;
+}
+
+.result-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #c4506e;
+}
+
+.result-unit {
+  font-size: 10px;
+  color: #999;
+  font-weight: 600;
+}
+
+.result-sub {
+  font-size: 11px;
+  color: #666;
+}
+
+.result-detail {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-name {
+  color: #555;
+}
+
+.detail-value {
+  font-weight: 600;
+  color: #c4506e;
+}
+
+.note {
+  font-size: 10px;
+  color: #aaa;
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* スクロール対応 */
+body {
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+body::-webkit-scrollbar {
+  width: 4px;
+}
+
+body::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 2px;
+}

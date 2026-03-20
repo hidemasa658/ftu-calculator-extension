@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FTU計算機</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>FTU計算機</h1>
+      <p class="subtitle">外用薬の使用量ガイド</p>
+    </header>
+
+    <!-- 年齢区分 -->
+    <section class="section">
+      <h2>年齢区分</h2>
+      <div class="age-toggle">
+        <button class="toggle-btn active" data-age="adult">成人</button>
+        <button class="toggle-btn" data-age="child">小児</button>
+      </div>
+      <div id="child-age-group" class="child-age-group hidden">
+        <select id="child-age-select">
+          <option value="3-6m">3〜6カ月</option>
+          <option value="1-2y">1〜2歳</option>
+          <option value="3-5y">3〜5歳</option>
+          <option value="6-10y">6〜10歳</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- 部位選択 -->
+    <section class="section">
+      <h2>塗布部位を選択</h2>
+      <div id="body-parts"></div>
+    </section>
+
+    <!-- 塗布回数・日数 -->
+    <section class="section">
+      <h2>塗布回数・日数</h2>
+      <div class="freq-row">
+        <div class="freq-item">
+          <label>1日の回数</label>
+          <div class="freq-btns">
+            <button class="freq-btn active" data-freq="1">1回</button>
+            <button class="freq-btn" data-freq="2">2回</button>
+            <button class="freq-btn" data-freq="3">3回</button>
+          </div>
+        </div>
+        <div class="freq-item">
+          <label>日数</label>
+          <div class="days-input">
+            <button class="days-btn minus" id="days-minus">−</button>
+            <input type="number" id="days" value="7" min="1" max="365">
+            <button class="days-btn plus" id="days-plus">＋</button>
+            <span class="days-label">日分</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 計算ボタン -->
+    <button id="calc-btn" class="calc-btn">計算する</button>
+
+    <!-- 結果 -->
+    <section id="result" class="result hidden">
+      <h2>計算結果</h2>
+      <div class="result-grid">
+        <div class="result-card">
+          <span class="result-label">1回あたり</span>
+          <span class="result-value" id="ftu-once">0</span>
+          <span class="result-unit">FTU</span>
+          <span class="result-sub" id="gram-once">（0 g）</span>
+        </div>
+        <div class="result-card">
+          <span class="result-label">1日あたり</span>
+          <span class="result-value" id="ftu-daily">0</span>
+          <span class="result-unit">FTU</span>
+          <span class="result-sub" id="gram-daily">（0 g）</span>
+        </div>
+        <div class="result-card highlight">
+          <span class="result-label">トータル</span>
+          <span class="result-value" id="ftu-total">0</span>
+          <span class="result-unit">FTU</span>
+          <span class="result-sub" id="gram-total">（0 g）</span>
+        </div>
+      </div>
+      <div class="result-detail" id="result-detail"></div>
+      <p class="note">※ 1FTU ≒ 0.5g（チューブ・ローション共通）</p>
+    </section>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
