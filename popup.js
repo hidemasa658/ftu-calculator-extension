@@ -9,7 +9,6 @@ const ADULT_FTU = {
   foot:         { name: '片足',             ftu: 2,   paired: true,  pairLabel: '両足' },
 };
 
-// 小児FTUデータ（子供は片腕・片手がまとまっている、片脚・片足がまとまっている）
 const CHILD_FTU = {
   '3-6m':  { face_neck: 1,   arm_hand: 1,   leg_foot: 1.5, chest: 1,   back: 1.5 },
   '1-2y':  { face_neck: 1.5, arm_hand: 1.5, leg_foot: 2,   chest: 2,   back: 3   },
@@ -25,13 +24,19 @@ const CHILD_PARTS = {
   back:      { name: '背中',         paired: false },
 };
 
+const GEMINI_API_KEY = 'AIzaSyCnaKXPc9zoa_WihBDddm1QFb1W2bIpRMg';
+
 let state = {
   ageType: 'adult',
   childAge: '3-6m',
-  selectedParts: {},  // { partKey: { selected: bool, both: bool } }
+  selectedParts: {},
   frequency: 1,
   days: 7,
+  lastCalcResult: null,  // FTU計算結果を保持
+  rxDrugs: [],           // 処方薬リスト
 };
+
+let rxIdCounter = 0;
 
 function init() {
   setupAgeToggle();
@@ -39,7 +44,28 @@ function init() {
   setupDays();
   renderParts();
   document.getElementById('calc-btn').addEventListener('click', calculate);
+  document.getElementById('rx-add').addEventListener('click', addRxDrug);
+  document.getElementById('diff-btn').addEventListener('click', calculateDiff);
+  document.getElementById('ai-btn').addEventListener('click', generateAiText);
+  document.getElementById('ai-apply-btn').addEventListener('click', generateApplyComment);
+  document.getElementById('copy-btn').addEventListener('click', copyAiText);
+  document.getElementById('paste-btn').addEventListener('click', pasteToPage);
+
+  // セレクタを復元 & 入力時に即保存
+  chrome.storage.local.get('pasteSelector', (data) => {
+    if (data.pasteSelector) {
+      document.getElementById('paste-selector').value = data.pasteSelector;
+    }
+  });
+  document.getElementById('paste-selector').addEventListener('input', (e) => {
+    chrome.storage.local.set({ pasteSelector: e.target.value.trim() });
+  });
+
+  // 初期薬品1行
+  addRxDrug();
 }
+
+// ===== 年齢・部位・回数（既存機能） =====
 
 function setupAgeToggle() {
   document.querySelectorAll('.toggle-btn').forEach(btn => {
@@ -47,14 +73,8 @@ function setupAgeToggle() {
       document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       state.ageType = btn.dataset.age;
-
       const childGroup = document.getElementById('child-age-group');
-      if (state.ageType === 'child') {
-        childGroup.classList.remove('hidden');
-      } else {
-        childGroup.classList.add('hidden');
-      }
-
+      childGroup.classList.toggle('hidden', state.ageType !== 'child');
       state.selectedParts = {};
       renderParts();
       document.getElementById('result').classList.add('hidden');
@@ -84,8 +104,7 @@ function setupDays() {
   const plus = document.getElementById('days-plus');
 
   input.addEventListener('change', () => {
-    let v = parseInt(input.value) || 1;
-    v = Math.max(1, Math.min(365, v));
+    let v = Math.max(1, Math.min(365, parseInt(input.value) || 1));
     input.value = v;
     state.days = v;
   });
@@ -106,7 +125,6 @@ function setupDays() {
 function renderParts() {
   const container = document.getElementById('body-parts');
   container.innerHTML = '';
-
   const parts = state.ageType === 'adult' ? ADULT_FTU : CHILD_PARTS;
   const ftuData = state.ageType === 'child' ? CHILD_FTU[state.childAge] : null;
 
@@ -140,14 +158,10 @@ function renderParts() {
     if (part.paired) {
       const right = document.createElement('div');
       right.className = 'part-right';
-
       const bothBtn = document.createElement('button');
       bothBtn.className = `both-btn${partState.both ? ' active' : ''}`;
       bothBtn.textContent = part.pairLabel;
-      bothBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleBoth(key);
-      });
+      bothBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleBoth(key); });
       right.appendChild(bothBtn);
       card.appendChild(right);
     }
@@ -157,31 +171,21 @@ function renderParts() {
 }
 
 function togglePart(key) {
-  if (!state.selectedParts[key]) {
-    state.selectedParts[key] = { selected: false, both: false };
-  }
+  if (!state.selectedParts[key]) state.selectedParts[key] = { selected: false, both: false };
   state.selectedParts[key].selected = !state.selectedParts[key].selected;
-  if (!state.selectedParts[key].selected) {
-    state.selectedParts[key].both = false;
-  }
+  if (!state.selectedParts[key].selected) state.selectedParts[key].both = false;
   renderParts();
 }
 
 function toggleBoth(key) {
-  if (!state.selectedParts[key]) {
-    state.selectedParts[key] = { selected: false, both: false };
-  }
-  // 両方を押したら自動的にselectedもtrue
+  if (!state.selectedParts[key]) state.selectedParts[key] = { selected: false, both: false };
   state.selectedParts[key].both = !state.selectedParts[key].both;
-  if (state.selectedParts[key].both) {
-    state.selectedParts[key].selected = true;
-  }
+  if (state.selectedParts[key].both) state.selectedParts[key].selected = true;
   renderParts();
 }
 
 function formatFtu(v) {
-  if (v === Math.floor(v)) return v.toString();
-  return v % 1 === 0.5 ? v.toFixed(1) : v.toFixed(1);
+  return v === Math.floor(v) ? v.toString() : v.toFixed(1);
 }
 
 function calculate() {
@@ -194,17 +198,12 @@ function calculate() {
   Object.entries(parts).forEach(([key, part]) => {
     const ps = state.selectedParts[key];
     if (!ps || !ps.selected) return;
-
     const baseFtu = state.ageType === 'adult' ? part.ftu : ftuData[key];
     const multiplier = (part.paired && ps.both) ? 2 : 1;
     const ftu = baseFtu * multiplier;
     totalOnce += ftu;
-
     let label = part.name;
-    if (part.paired && ps.both) {
-      label = part.pairLabel;
-    }
-
+    if (part.paired && ps.both) label = part.pairLabel;
     details.push({ label, ftu });
   });
 
@@ -214,24 +213,23 @@ function calculate() {
   }
 
   state.days = parseInt(document.getElementById('days').value) || 7;
-
   const daily = totalOnce * state.frequency;
   const total = daily * state.days;
+  const totalGram = total * 0.5;
+
+  // 結果を保持
+  state.lastCalcResult = { totalOnce, daily, total, totalGram, details };
 
   // 表示更新
   document.getElementById('ftu-once').textContent = formatFtu(totalOnce);
   document.getElementById('gram-once').textContent = `（${formatFtu(totalOnce * 0.5)} g）`;
-
   document.getElementById('ftu-daily').textContent = formatFtu(daily);
   document.getElementById('gram-daily').textContent = `（${formatFtu(daily * 0.5)} g）`;
-
   document.getElementById('ftu-total').textContent = formatFtu(total);
   document.getElementById('gram-total').textContent = `（${formatFtu(total * 0.5)} g）`;
 
-  // 詳細
   const detailEl = document.getElementById('result-detail');
   detailEl.innerHTML = '';
-
   details.forEach(d => {
     const row = document.createElement('div');
     row.className = 'detail-row';
@@ -242,7 +240,6 @@ function calculate() {
     detailEl.appendChild(row);
   });
 
-  // 回数・日数のサマリー行
   const summaryRow = document.createElement('div');
   summaryRow.className = 'detail-row';
   summaryRow.innerHTML = `
@@ -251,8 +248,6 @@ function calculate() {
   `;
   detailEl.appendChild(summaryRow);
 
-  // チューブ本数の目安（5g, 10g, 25g）
-  const totalGram = total * 0.5;
   const tubeInfo = getTubeEstimate(totalGram);
   const tubeRow = document.createElement('div');
   tubeRow.className = 'detail-row';
@@ -263,18 +258,371 @@ function calculate() {
   detailEl.appendChild(tubeRow);
 
   document.getElementById('result').classList.remove('hidden');
-
-  // スクロール
+  document.getElementById('rx-section').classList.remove('hidden');
   document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
 }
 
 function getTubeEstimate(grams) {
-  const tubes = [5, 10, 25];
-  const results = tubes.map(size => {
-    const count = Math.ceil(grams / size);
-    return `${size}g×${count}本`;
+  return [5, 10, 25].map(size => `${size}g×${Math.ceil(grams / size)}本`).join('  /  ');
+}
+
+// ===== 処方内容入力 =====
+
+function addRxDrug() {
+  const id = ++rxIdCounter;
+  state.rxDrugs.push({ id, name: '', quantity: '', unit: 'g' });
+  renderRxList();
+}
+
+function removeRxDrug(id) {
+  state.rxDrugs = state.rxDrugs.filter(d => d.id !== id);
+  renderRxList();
+}
+
+function renderRxList() {
+  const container = document.getElementById('rx-list');
+  container.innerHTML = '';
+
+  state.rxDrugs.forEach((drug, idx) => {
+    const div = document.createElement('div');
+    div.className = 'rx-row';
+    div.innerHTML = `
+      <div class="rx-row-header">
+        <span class="rx-row-label">薬品 ${idx + 1}</span>
+        ${state.rxDrugs.length > 1 ? `<button class="rx-remove-btn" data-id="${drug.id}">×</button>` : ''}
+      </div>
+      <div class="rx-fields three-col">
+        <div class="rx-field">
+          <label>薬品名</label>
+          <input type="text" data-id="${drug.id}" data-field="name" value="${drug.name}" placeholder="例: ヒルドイドソフト軟膏">
+        </div>
+        <div class="rx-field">
+          <label>処方量</label>
+          <input type="number" data-id="${drug.id}" data-field="quantity" value="${drug.quantity}" placeholder="25" step="any">
+        </div>
+        <div class="rx-field">
+          <label>単位</label>
+          <input type="text" data-id="${drug.id}" data-field="unit" value="${drug.unit}" placeholder="g">
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
   });
-  return results.join('  /  ');
+
+  // イベント
+  container.querySelectorAll('.rx-remove-btn').forEach(btn => {
+    btn.addEventListener('click', () => removeRxDrug(parseInt(btn.dataset.id)));
+  });
+  container.querySelectorAll('.rx-field input').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const drug = state.rxDrugs.find(d => d.id === parseInt(e.target.dataset.id));
+      if (drug) drug[e.target.dataset.field] = e.target.value;
+    });
+  });
+}
+
+// ===== 差分計算 =====
+
+function calculateDiff() {
+  if (!state.lastCalcResult) {
+    alert('先にFTU計算を行ってください');
+    return;
+  }
+
+  // 処方入力値を最新化
+  document.querySelectorAll('.rx-field input').forEach(input => {
+    const drug = state.rxDrugs.find(d => d.id === parseInt(input.dataset.id));
+    if (drug) drug[input.dataset.field] = input.value;
+  });
+
+  const validDrugs = state.rxDrugs.filter(d => d.name && d.quantity);
+  if (validDrugs.length === 0) {
+    alert('薬品名と処方量を入力してください');
+    return;
+  }
+
+  const idealGram = state.lastCalcResult.totalGram;
+  const rxTotalGram = validDrugs.reduce((sum, d) => sum + parseFloat(d.quantity || 0), 0);
+  const diff = rxTotalGram - idealGram;
+
+  const container = document.getElementById('diff-detail');
+  container.innerHTML = '';
+
+  // 各薬品行
+  validDrugs.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'diff-row';
+    row.innerHTML = `
+      <span class="diff-name">${d.name}</span>
+      <span class="diff-rx">${d.quantity}${d.unit}</span>
+    `;
+    container.appendChild(row);
+  });
+
+  // 合計行
+  const totalRow = document.createElement('div');
+  totalRow.className = 'diff-row';
+  totalRow.style.borderTop = '2px solid #eee';
+  totalRow.style.paddingTop = '8px';
+  totalRow.style.marginTop = '4px';
+
+  let gapClass, gapText;
+  if (Math.abs(diff) < 0.5) {
+    gapClass = 'diff-ok';
+    gapText = '適量';
+  } else if (diff > 0) {
+    gapClass = 'diff-over';
+    gapText = `+${formatFtu(diff)}g 余裕あり`;
+  } else {
+    gapClass = 'diff-short';
+    gapText = `${formatFtu(diff)}g 不足`;
+  }
+
+  totalRow.innerHTML = `
+    <span class="diff-name">
+      処方量合計 <strong>${formatFtu(rxTotalGram)}g</strong>
+      ／ FTU推奨 <strong>${formatFtu(idealGram)}g</strong>
+    </span>
+    <span class="diff-gap ${gapClass}">${gapText}</span>
+  `;
+  container.appendChild(totalRow);
+
+  document.getElementById('diff-result').classList.remove('hidden');
+  document.getElementById('diff-result').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ===== AI分析文生成 =====
+
+async function generateAiText() {
+  const btn = document.getElementById('ai-btn');
+  btn.disabled = true;
+  btn.textContent = '生成中...';
+
+  // 処方入力値を最新化
+  document.querySelectorAll('.rx-field input').forEach(input => {
+    const drug = state.rxDrugs.find(d => d.id === parseInt(input.dataset.id));
+    if (drug) drug[input.dataset.field] = input.value;
+  });
+
+  const validDrugs = state.rxDrugs.filter(d => d.name && d.quantity);
+  const idealGram = state.lastCalcResult.totalGram;
+  const rxTotalGram = validDrugs.reduce((sum, d) => sum + parseFloat(d.quantity || 0), 0);
+  const diff = rxTotalGram - idealGram;
+
+  const partsText = state.lastCalcResult.details.map(d => d.label).join('、');
+
+  const drugList = validDrugs.map(d => `${d.name} ${d.quantity}${d.unit}`).join('\n');
+
+  const prompt = `あなたは薬局の薬剤師です。以下の外用薬処方について、FTU（Finger Tip Unit）に基づく適正使用量との差分を分析し、疑義照会用のコメントを作成してください。
+
+【患者情報】
+- 年齢区分: ${state.ageType === 'adult' ? '成人' : '小児（' + state.childAge + '）'}
+
+【塗布条件】
+- 塗布部位: ${partsText}
+- 塗布回数: 1日${state.frequency}回
+- 処方日数: ${state.days}日分
+
+【FTU計算による推奨量】
+- 1回あたり: ${formatFtu(state.lastCalcResult.totalOnce * 0.5)}g
+- トータル推奨量: ${formatFtu(idealGram)}g
+
+【実際の処方内容】
+${drugList}
+- 処方量合計: ${formatFtu(rxTotalGram)}g
+
+【差分】
+${formatFtu(diff)}g（${diff >= 0 ? '余裕あり' : '不足'}）
+
+上記を踏まえ、以下の形式で簡潔にコメントを作成してください：
+- 処方量と推奨量の比較
+- 不足の場合は追加処方の提案、過剰の場合は適正使用の確認
+- 丁寧かつ簡潔な薬剤師としての文体
+- 200文字以内`;
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 500 },
+      }),
+    });
+
+    const data = await res.json();
+    const text = data.candidates[0].content.parts[0].text.trim();
+
+    document.getElementById('ai-text').value = text;
+    document.getElementById('ai-result').classList.remove('hidden');
+    document.getElementById('ai-result').scrollIntoView({ behavior: 'smooth' });
+
+  } catch (err) {
+    alert('AI生成エラー: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'AI分析文を生成';
+  }
+}
+
+// ===== 適用コメント生成 =====
+
+async function generateApplyComment() {
+  const btn = document.getElementById('ai-apply-btn');
+  btn.disabled = true;
+  btn.textContent = '生成中...';
+
+  document.querySelectorAll('.rx-field input').forEach(input => {
+    const drug = state.rxDrugs.find(d => d.id === parseInt(input.dataset.id));
+    if (drug) drug[input.dataset.field] = input.value;
+  });
+
+  const validDrugs = state.rxDrugs.filter(d => d.name && d.quantity);
+  const calc = state.lastCalcResult;
+  if (!calc) {
+    alert('先にFTU計算と差分計算を行ってください');
+    btn.disabled = false;
+    btn.textContent = '適用コメント';
+    return;
+  }
+
+  const idealGram = calc.totalGram;
+  const rxTotalGram = validDrugs.reduce((sum, d) => sum + parseFloat(d.quantity || 0), 0);
+  const diff = rxTotalGram - idealGram;
+  const dailyGram = calc.daily * 0.5;
+  const partsText = calc.details.map(d => d.label).join('、');
+  const drugList = validDrugs.map(d => `${d.name} ${d.quantity}${d.unit}`).join('、');
+
+  const prompt = `あなたは薬局の薬剤師です。外用薬の処方量とFTU（Finger Tip Unit）に基づく推奨量の差分から、適用コメント（処方提案コメント）を作成してください。
+
+【計算根拠】
+- 塗布部位: ${partsText}
+- 1日${state.frequency}回塗布 × ${state.days}日分
+- 1回あたり: ${formatFtu(calc.totalOnce)} FTU（${formatFtu(calc.totalOnce * 0.5)}g）
+- 1日あたり: ${formatFtu(calc.daily)} FTU（${formatFtu(dailyGram)}g）
+- FTU推奨総量: ${formatFtu(idealGram)}g
+
+【処方内容】
+${drugList}
+処方量合計: ${formatFtu(rxTotalGram)}g
+
+【差分】
+${diff >= 0 ? formatFtu(diff) + 'g余裕あり' : formatFtu(Math.abs(diff)) + 'g不足'}
+
+以下の形式で簡潔な適用コメントを作成してください：
+- FTU計算に基づき、○○（部位）に1日${state.frequency}回・${state.days}日間塗布する場合、推奨量は${formatFtu(idealGram)}gである
+- 現在の処方量${formatFtu(rxTotalGram)}gでは${diff >= 0 ? '十分である' : formatFtu(Math.abs(diff)) + 'g不足する'}
+${diff < 0 ? `- 追加でXg処方すると、Y日分の使用が可能になる（1日あたり${formatFtu(dailyGram)}g使用のため）` : ''}
+- 具体的な数値を用いて根拠を明確にする
+- 薬品名を含める
+- 150文字以内で簡潔に
+
+コメント本文のみ出力してください。`;
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
+      }),
+    });
+
+    const data = await res.json();
+    const text = data.candidates[0].content.parts[0].text.trim();
+
+    document.getElementById('ai-text').value = text;
+    document.getElementById('ai-result').classList.remove('hidden');
+    document.getElementById('ai-result').scrollIntoView({ behavior: 'smooth' });
+
+  } catch (err) {
+    alert('AI生成エラー: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '適用コメント';
+  }
+}
+
+// ===== コピー =====
+
+function copyAiText() {
+  const textarea = document.getElementById('ai-text');
+  textarea.select();
+  navigator.clipboard.writeText(textarea.value).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓';
+    setTimeout(() => btn.textContent = 'コピー', 1500);
+  });
+}
+
+// ===== ページへの自動入力 =====
+
+async function pasteToPage() {
+  const selector = document.getElementById('paste-selector').value.trim();
+  const text = document.getElementById('ai-text').value;
+  const statusEl = document.getElementById('paste-status');
+
+  if (!selector) {
+    statusEl.className = 'paste-status paste-err';
+    statusEl.textContent = 'セレクタを入力してください';
+    return;
+  }
+  if (!text) {
+    statusEl.className = 'paste-status paste-err';
+    statusEl.textContent = '先にAI文を生成してください';
+    return;
+  }
+
+  // セレクタを保存
+  chrome.storage.local.set({ pasteSelector: selector });
+
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+
+    const results = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: (sel, val) => {
+        let el = null;
+        if (sel.startsWith('/') || sel.startsWith('(')) {
+          const result = document.evaluate(sel, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
+          el = result.singleNodeValue;
+        } else {
+          el = document.querySelector(sel);
+        }
+        if (!el) return { ok: false, error: '要素が見つかりません' };
+        if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+          el.focus();
+          el.value = val;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (el.isContentEditable) {
+          el.focus();
+          el.textContent = val;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        } else {
+          return { ok: false, error: 'テキスト入力可能な要素ではありません' };
+        }
+        return { ok: true };
+      },
+      args: [selector, text],
+    });
+
+    const result = results[0]?.result;
+    if (result?.ok) {
+      statusEl.className = 'paste-status paste-ok';
+      statusEl.textContent = '入力しました';
+    } else {
+      statusEl.className = 'paste-status paste-err';
+      statusEl.textContent = result?.error || '入力失敗';
+    }
+
+  } catch (err) {
+    statusEl.className = 'paste-status paste-err';
+    statusEl.textContent = 'エラー: ' + err.message;
+  }
 }
 
 document.addEventListener('DOMContentLoaded', init);

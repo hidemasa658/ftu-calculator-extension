@@ -89,6 +89,38 @@
       <div class="result-detail" id="result-detail"></div>
       <p class="note">※ 1FTU ≒ 0.5g（チューブ・ローション共通）</p>
     </section>
+
+    <!-- 処方内容入力 -->
+    <section id="rx-section" class="section rx-section hidden">
+      <h2>処方内容</h2>
+      <div id="rx-list"></div>
+      <button class="rx-add-btn" id="rx-add">＋ 薬品を追加</button>
+
+      <button class="diff-btn" id="diff-btn">差分を計算</button>
+
+      <!-- 差分結果 -->
+      <div id="diff-result" class="hidden">
+        <div id="diff-detail" class="diff-detail"></div>
+        <div class="ai-btn-row">
+          <button class="ai-btn" id="ai-btn">疑義照会文</button>
+          <button class="ai-btn ai-btn-apply" id="ai-apply-btn">適用コメント</button>
+        </div>
+        <div id="ai-result" class="ai-result hidden">
+          <div class="ai-text-wrap">
+            <textarea id="ai-text" rows="6" readonly></textarea>
+            <button class="copy-btn" id="copy-btn" title="コピー">コピー</button>
+          </div>
+          <div class="paste-section">
+            <label>貼り付け先（セレクタ or XPath）</label>
+            <div class="paste-row">
+              <input type="text" id="paste-selector" placeholder="#textarea-id, .class, //xpath">
+              <button class="paste-btn" id="paste-btn">自動入力</button>
+            </div>
+            <div id="paste-status" class="paste-status"></div>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
   <script src="popup.js"></script>
 </body>

@@ -5,7 +5,7 @@
 }
 
 body {
-  width: 380px;
+  width: 400px;
   font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, sans-serif;
   background: #f8f9fa;
   color: #1a1a2e;
@@ -399,6 +399,328 @@ h2 {
   color: #aaa;
   text-align: center;
   margin-top: 8px;
+}
+
+/* ===== 処方内容セクション ===== */
+.rx-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 2px solid #e8c4c8;
+}
+
+.rx-row {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 6px;
+  position: relative;
+}
+
+.rx-row-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.rx-row-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #c4506e;
+}
+
+.rx-remove-btn {
+  background: none;
+  border: none;
+  color: #ccc;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.rx-remove-btn:hover {
+  color: #e74c3c;
+}
+
+.rx-fields {
+  display: grid;
+  grid-template-columns: 1fr 70px;
+  gap: 6px;
+}
+
+.rx-fields.three-col {
+  grid-template-columns: 1fr 70px 70px;
+}
+
+.rx-field label {
+  display: block;
+  font-size: 10px;
+  color: #999;
+  margin-bottom: 2px;
+}
+
+.rx-field input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 12px;
+  color: #333;
+}
+
+.rx-field input:focus {
+  outline: none;
+  border-color: #c4506e;
+}
+
+.rx-add-btn {
+  width: 100%;
+  padding: 8px;
+  border: 1px dashed #ccc;
+  border-radius: 8px;
+  background: #fafafa;
+  color: #999;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+.rx-add-btn:hover {
+  border-color: #c4506e;
+  color: #c4506e;
+  background: #fdf2f4;
+}
+
+/* 差分計算ボタン */
+.diff-btn {
+  width: 100%;
+  padding: 10px;
+  background: linear-gradient(135deg, #3498db, #2980b9);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.diff-btn:hover {
+  box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+}
+
+/* 差分結果 */
+.diff-detail {
+  margin-top: 12px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.diff-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  font-size: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.diff-row:last-child {
+  border-bottom: none;
+}
+
+.diff-name {
+  color: #555;
+  flex: 1;
+}
+
+.diff-values {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.diff-rx {
+  font-weight: 600;
+  color: #3498db;
+}
+
+.diff-arrow {
+  color: #ccc;
+  font-size: 10px;
+}
+
+.diff-ideal {
+  font-weight: 600;
+  color: #c4506e;
+}
+
+.diff-gap {
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.diff-over {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.diff-short {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.diff-ok {
+  background: #f5f5f5;
+  color: #888;
+}
+
+/* AI分析ボタン */
+.ai-btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ai-btn {
+  flex: 1;
+  padding: 10px;
+  background: linear-gradient(135deg, #9b59b6, #8e44ad);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ai-btn-apply {
+  background: linear-gradient(135deg, #27ae60, #219a52);
+}
+
+.ai-btn:hover {
+  box-shadow: 0 4px 12px rgba(155, 89, 182, 0.3);
+}
+
+.ai-btn-apply:hover {
+  box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+}
+
+.ai-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* AI結果 */
+.ai-result {
+  margin-top: 10px;
+}
+
+.ai-text-wrap {
+  position: relative;
+}
+
+.ai-text-wrap textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #333;
+  background: #fff;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.ai-text-wrap textarea:focus {
+  outline: none;
+  border-color: #9b59b6;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 4px 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background: #fff;
+  font-size: 11px;
+  cursor: pointer;
+  color: #666;
+}
+
+.copy-btn:hover {
+  background: #f5f5f5;
+}
+
+/* 貼り付け先 */
+.paste-section {
+  margin-top: 10px;
+}
+
+.paste-section label {
+  font-size: 11px;
+  color: #888;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.paste-row {
+  display: flex;
+  gap: 6px;
+}
+
+.paste-row input {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #333;
+}
+
+.paste-row input:focus {
+  outline: none;
+  border-color: #9b59b6;
+}
+
+.paste-btn {
+  padding: 7px 14px;
+  background: linear-gradient(135deg, #27ae60, #219a52);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.paste-btn:hover {
+  box-shadow: 0 2px 8px rgba(39, 174, 96, 0.3);
+}
+
+.paste-status {
+  margin-top: 4px;
+  font-size: 11px;
+  min-height: 16px;
+}
+
+.paste-ok {
+  color: #27ae60;
+}
+
+.paste-err {
+  color: #e74c3c;
 }
 
 /* スクロール対応 */
