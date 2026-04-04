@@ -24,7 +24,7 @@ const CHILD_PARTS = {
   back:      { name: '背中',         paired: false },
 };
 
-const GEMINI_API_KEY = 'AIzaSyCnaKXPc9zoa_WihBDddm1QFb1W2bIpRMg';
+let GEMINI_API_KEY = '';
 
 let state = {
   ageType: 'adult',
@@ -59,6 +59,30 @@ function init() {
   });
   document.getElementById('paste-selector').addEventListener('input', (e) => {
     chrome.storage.local.set({ pasteSelector: e.target.value.trim() });
+  });
+
+  // APIキー復元
+  chrome.storage.local.get('geminiApiKey', (data) => {
+    if (data.geminiApiKey) {
+      GEMINI_API_KEY = data.geminiApiKey;
+      document.getElementById('api-key-input').value = data.geminiApiKey;
+      document.getElementById('api-key-status').textContent = '設定済み';
+    }
+  });
+
+  // APIキー設定UI
+  document.getElementById('api-key-toggle').addEventListener('click', () => {
+    document.getElementById('api-key-section').classList.toggle('hidden');
+  });
+  document.getElementById('api-key-save').addEventListener('click', () => {
+    const key = document.getElementById('api-key-input').value.trim();
+    if (!key) return;
+    GEMINI_API_KEY = key;
+    chrome.storage.local.set({ geminiApiKey: key });
+    document.getElementById('api-key-status').textContent = '保存しました';
+    setTimeout(() => {
+      document.getElementById('api-key-status').textContent = '設定済み';
+    }, 1500);
   });
 
   // 初期薬品1行
@@ -394,6 +418,10 @@ function calculateDiff() {
 // ===== AI分析文生成 =====
 
 async function generateAiText() {
+  if (!GEMINI_API_KEY) {
+    alert('API設定からGemini APIキーを入力してください');
+    return;
+  }
   const btn = document.getElementById('ai-btn');
   btn.disabled = true;
   btn.textContent = '生成中...';
@@ -469,6 +497,10 @@ ${formatFtu(diff)}g（${diff >= 0 ? '余裕あり' : '不足'}）
 // ===== 適用コメント生成 =====
 
 async function generateApplyComment() {
+  if (!GEMINI_API_KEY) {
+    alert('API設定からGemini APIキーを入力してください');
+    return;
+  }
   const btn = document.getElementById('ai-apply-btn');
   btn.disabled = true;
   btn.textContent = '生成中...';

@@ -35,6 +35,78 @@ h1 {
   margin-top: 2px;
 }
 
+.api-key-toggle {
+  margin-top: 6px;
+  padding: 3px 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 10px;
+  color: #888;
+  cursor: pointer;
+}
+
+.api-key-toggle:hover {
+  border-color: #c4506e;
+  color: #c4506e;
+}
+
+.api-key-section {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.api-key-section label {
+  display: block;
+  font-size: 10px;
+  color: #888;
+  margin-bottom: 4px;
+}
+
+.api-key-row {
+  display: flex;
+  gap: 6px;
+}
+
+.api-key-row input {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 12px;
+  color: #333;
+}
+
+.api-key-row input:focus {
+  outline: none;
+  border-color: #c4506e;
+}
+
+.api-key-save {
+  padding: 6px 12px;
+  background: #c4506e;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.api-key-save:hover {
+  background: #a83e5a;
+}
+
+.api-key-status {
+  font-size: 10px;
+  margin-top: 4px;
+  min-height: 14px;
+  color: #27ae60;
+}
+
 .section {
   margin-bottom: 16px;
 }

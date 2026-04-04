@@ -11,7 +11,16 @@
     <header>
       <h1>FTU計算機</h1>
       <p class="subtitle">外用薬の使用量ガイド</p>
+      <button class="api-key-toggle" id="api-key-toggle">API設定</button>
     </header>
+    <div id="api-key-section" class="api-key-section hidden">
+      <label>Gemini APIキー</label>
+      <div class="api-key-row">
+        <input type="password" id="api-key-input" placeholder="AIza...">
+        <button class="api-key-save" id="api-key-save">保存</button>
+      </div>
+      <p class="api-key-status" id="api-key-status"></p>
+    </div>
 
     <!-- 年齢区分 -->
     <section class="section">
