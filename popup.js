@@ -38,6 +38,11 @@ let state = {
 
 let rxIdCounter = 0;
 
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
 function init() {
   setupAgeToggle();
   setupFrequency();
@@ -318,15 +323,15 @@ function renderRxList() {
       <div class="rx-fields three-col">
         <div class="rx-field">
           <label>薬品名</label>
-          <input type="text" data-id="${drug.id}" data-field="name" value="${drug.name}" placeholder="例: ヒルドイドソフト軟膏">
+          <input type="text" data-id="${drug.id}" data-field="name" value="${esc(drug.name)}" placeholder="例: ヒルドイドソフト軟膏">
         </div>
         <div class="rx-field">
           <label>処方量</label>
-          <input type="number" data-id="${drug.id}" data-field="quantity" value="${drug.quantity}" placeholder="25" step="any">
+          <input type="number" data-id="${drug.id}" data-field="quantity" value="${esc(drug.quantity)}" placeholder="25" step="any">
         </div>
         <div class="rx-field">
           <label>単位</label>
-          <input type="text" data-id="${drug.id}" data-field="unit" value="${drug.unit}" placeholder="g">
+          <input type="text" data-id="${drug.id}" data-field="unit" value="${esc(drug.unit)}" placeholder="g">
         </div>
       </div>
     `;
@@ -377,8 +382,8 @@ function calculateDiff() {
     const row = document.createElement('div');
     row.className = 'diff-row';
     row.innerHTML = `
-      <span class="diff-name">${d.name}</span>
-      <span class="diff-rx">${d.quantity}${d.unit}</span>
+      <span class="diff-name">${esc(d.name)}</span>
+      <span class="diff-rx">${esc(d.quantity)}${esc(d.unit)}</span>
     `;
     container.appendChild(row);
   });
@@ -479,10 +484,16 @@ ${formatFtu(diff)}g（${diff >= 0 ? '余裕あり' : '不足'}）
       }),
     });
 
+    if (!res.ok) {
+      throw new Error(`APIエラー: ${res.status} ${res.statusText}`);
+    }
     const data = await res.json();
-    const text = data.candidates[0].content.parts[0].text.trim();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) {
+      throw new Error('AIからの応答が空でした。APIキーやリクエスト内容を確認してください。');
+    }
 
-    document.getElementById('ai-text').value = text;
+    document.getElementById('ai-text').value = text.trim();
     document.getElementById('ai-result').classList.remove('hidden');
     document.getElementById('ai-result').scrollIntoView({ behavior: 'smooth' });
 
@@ -490,7 +501,7 @@ ${formatFtu(diff)}g（${diff >= 0 ? '余裕あり' : '不足'}）
     alert('AI生成エラー: ' + err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'AI分析文を生成';
+    btn.textContent = '疑義照会文';
   }
 }
 
@@ -563,10 +574,16 @@ ${diff < 0 ? `- 追加でXg処方すると、Y日分の使用が可能になる�
       }),
     });
 
+    if (!res.ok) {
+      throw new Error(`APIエラー: ${res.status} ${res.statusText}`);
+    }
     const data = await res.json();
-    const text = data.candidates[0].content.parts[0].text.trim();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) {
+      throw new Error('AIからの応答が空でした。APIキーやリクエスト内容を確認してください。');
+    }
 
-    document.getElementById('ai-text').value = text;
+    document.getElementById('ai-text').value = text.trim();
     document.getElementById('ai-result').classList.remove('hidden');
     document.getElementById('ai-result').scrollIntoView({ behavior: 'smooth' });
 
@@ -587,6 +604,8 @@ function copyAiText() {
     const btn = document.getElementById('copy-btn');
     btn.textContent = '✓';
     setTimeout(() => btn.textContent = 'コピー', 1500);
+  }).catch(() => {
+    alert('コピーに失敗しました');
   });
 }
 
